@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SERVİS-KORU AI — SK-2000 3D Donanım Vitrini</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-primary: #07080b;
+      --bg-radial: radial-gradient(circle at 50% 42%, #171a23 0%, #090b10 58%, #050608 100%);
+      --surface: rgba(15, 18, 25, 0.68);
+      --surface-hover: rgba(28, 33, 45, 0.85);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text-main: #f4f5f7;
+      --text-muted: #8b92a1;
+      --accent: #f2b705;
+      --accent-soft: rgba(242, 183, 5, 0.14);
+      --danger: #e11d48;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #eceef2;
+      --bg-radial: radial-gradient(circle at 50% 42%, #ffffff 0%, #eef0f4 58%, #dfe3ea 100%);
+      --surface: rgba(255, 255, 255, 0.74);
+      --surface-hover: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.22);
+      --text-main: #111318;
+      --text-muted: #5a6272;
+      --accent: #c99200;
+      --accent-soft: rgba(201, 146, 0, 0.12);
+      --danger: #dc2626;
+      --shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-primary);
+      background-image: var(--bg-radial);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background 0.45s ease, color 0.35s ease;
+      user-select: none;
+    }
+
+    /* 3D Canvas */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Glass Utility */
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    /* UI Layer */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    body.presentation-mode .ui-layer {
+      opacity: 0;
+    }
+    body.presentation-mode .ui-layer * {
+      pointer-events: none !important;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      border-radius: 14px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #b87e00);
+      display: grid;
+      place-items: center;
+      color: #090a0d;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      box-shadow: 0 0 24px rgba(242, 183, 5, 0.28);
+    }
+
+    .brand-text h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 10px var(--danger);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* Top Actions */
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-main);
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0b0c0f;
+      border: 1px solid transparent;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(242, 183, 5, 0.22);
+    }
+    .btn-primary:hover {
+      background: #ffca28;
+      color: #0b0c0f;
+      border-color: transparent;
+    }
+
+    .btn-icon {
+      padding: 10px;
+      justify-content: center;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Left Hero Title */
+    .hero-info {
+      position: absolute;
+      left: 28px;
+      bottom: 106px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero-info h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+
+    .hero-info p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* Right Spec Drawer */
+    .spec-drawer {
+      position: absolute;
+      top: 90px;
+      right: 28px;
+      bottom: 106px;
+      width: 330px;
+      border-radius: 18px;
+      padding: 22px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      transform: translateX(0);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+
+    .spec-drawer.collapsed {
+      transform: translateX(calc(100% + 40px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spec-drawer::-webkit-scrollbar { width: 4px; }
+    .spec-drawer::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 4px;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-header span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .spec-card {
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    [data-theme="light"] .spec-card {
+      background: rgba(15, 23, 42, 0.025);
+    }
+
+    .spec-card:hover, .spec-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .spec-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .spec-card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .spec-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--border);
+      color: var(--text-muted);
+    }
+
+    .spec-card.active .spec-badge {
+      background: var(--accent);
+      color: #090a0d;
+      font-weight: 600;
+    }
+
+    .spec-card p {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .metric-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* Bottom Control Dock */
+    .dock-wrap {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      max-width: calc(100vw - 32px);
+    }
+
+    .dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px;
+      border-radius: 16px;
+      overflow-x: auto;
+    }
+
+    .dock-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .dock-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    [data-theme="light"] .dock-btn:hover {
+      background: rgba(15, 23, 42, 0.06);
+    }
+
+    .dock-btn.active {
+      background: var(--text-main);
+      color: var(--bg-primary);
+      font-weight: 600;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border-strong);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    /* Presentation Exit Pill */
+    .exit-presentation {
+      position: fixed;
+      bottom: 24px;
+      right: 28px;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    body.presentation-mode .exit-presentation {
+      opacity: 0.75;
+      pointer-events: auto;
+    }
+    body.presentation-mode .exit-presentation:hover {
+      opacity: 1;
+    }
+
+    /* Loading Overlay */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-primary);
+      background-image: var(--bg-radial);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    .loader-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.24em;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+
+    .loader-bar-wrap {
+      width: 240px;
+      height: 2px;
+      background: var(--border-strong);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .loader-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .loader-status {
+      margin-top: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* Dropzone Fallback (Local Test / Missing model.glb) */
+    .drop-card {
+      display: none;
+      margin-top: 28px;
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 16px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+    }
+    .drop-card.visible {
+      display: block;
+    }
+    .drop-card p {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .drop-card code {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+      font-size: 11.5px;
+    }
+
+    /* Drag Active Border */
+    body.dragging::after {
+      content: "3D Modeli (.glb / .gltf) Bırak";
+      position: fixed;
+      inset: 16px;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      border: 2px dashed var(--accent);
+      border-radius: 20px;
+      background: rgba(7, 8, 11, 0.82);
+      backdrop-filter: blur(10px);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      color: var(--accent);
+      pointer-events: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-info { display: none; }
+      .spec-drawer {
+        top: auto;
+        right: 16px;
+        left: 16px;
+        bottom: 92px;
+        width: auto;
+        max-height: 46vh;
+      }
+      .spec-drawer.collapsed {
+        transform: translateY(calc(100% + 120px));
+      }
+      .topbar {
+        top: 14px;
+        left: 14px;
+        right: 14px;
+      }
+      .btn-label { display: none; }
+    }
+  </style>
+
+  <!-- Three.js ES Modules Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- 3D Sahne -->
+  <div id="canvas-container"></div>
+
+  <!-- Yükleme Ekranı -->
+  <div class="loader-overlay" id="loader">
+    <div class="loader-brand">SERVİS-KORU AI</div>
+    <div class="loader-bar-wrap">
+      <div class="loader-bar" id="loader-bar"></div>
+    </div>
+    <div class="loader-status" id="loader-status">3D DONANIM MODELİ YÜKLENİYOR...</div>
+
+    <!-- Model bulunamazsa veya yerel diskten açıldıysa alternatif yükleyici -->
+    <div class="drop-card glass" id="drop-card">
+      <p>
+        <code>model.glb</code> dosyası bu klasörde bulunamadı veya yerel dosya kısıtlaması (CORS) algılandı.
+        GitHub Pages'e yüklediğinizde otomatik açılır; şimdi test etmek için modelinizi sürükleyip bırakabilirsiniz.
+      </p>
+      <label class="btn btn-primary" style="cursor:pointer;">
+        3D Model Seç (.glb / .gltf)
+        <input type="file" id="file-input" accept=".glb,.gltf" hidden />
+      </label>
+    </div>
+  </div>
+
+  <!-- Arayüz Katmanı -->
+  <div class="ui-layer">
+
+    <!-- Üst Bar -->
+    <header class="topbar">
+      <div class="brand glass">
+        <div class="brand-mark">SK</div>
+        <div class="brand-text">
+          <h1>SERVİS-KORU AI</h1>
+          <div class="brand-sub">
+            <span class="live-dot"></span>
+            <span>MODEL SK-2000 • INVESTOR PREVIEW</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <!-- PDF Dosyası (Repo içine rapor.pdf adıyla eklersen direkt açılır) -->
+        <a href="./rapor.pdf" target="_blank" class="btn btn-primary" title="Proje Teknik PDF Raporunu Aç">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span class="btn-label">Proje PDF</span>
+        </a>
+
+        <button class="btn glass" id="btn-specs" title="Teknik Özellik Panelini Aç/Kapat">
+          <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span class="btn-label">Özellikler</span>
+        </button>
+
+        <button class="btn glass btn-icon" id="btn-theme" title="Karanlık / Aydınlık Stüdyo">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <button class="btn glass btn-icon" id="btn-present" title="Sunum Modu — Arayüzü Gizle (H)">
+          <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+
+        <button class="btn glass btn-icon" id="btn-fullscreen" title="Tam Ekran">
+          <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sol Alt Başlık -->
+    <section class="hero-info">
+      <span class="hero-tag">OTONOM OKUL SERVİSİ GÜVENLİK TERMİNALİ</span>
+      <h2>Sıfır Güvenlik Açığı.<br>Tam Veli Kontrolü.</h2>
+      <p>
+        Biyometrik parmak izi, temassız NFC doğrulama, anlık GNSS/4G telemetri ve yapay zeka destekli
+        trafik ihlal kamerası tek bir otomotiv sınıfı gövdede.
+      </p>
+    </section>
+
+    <!-- Sağ Teknik Özellik Çekmecesi -->
+    <aside class="spec-drawer glass" id="spec-drawer">
+      <div class="drawer-header">
+        <span>DONANIM MİMARİSİ</span>
+        <span>SK-2000-AI</span>
+      </div>
+
+      <div class="spec-card active" data-preset="front">
+        <div class="spec-card-head">
+          <span class="spec-card-title">Biyometrik + NFC Doğrulama</span>
+          <span class="spec-badge">KVKK UYUMLU</span>
+        </div>
+        <p>Optik parmak izi okuyucu ve temassız NFC öğrenci kartı bir arada. Biniş ve inişte anlık SMS + mobil bildirim.</p>
+      </div>
+
+      <div class="spec-card" data-preset="camera">
+        <div class="spec-card-head">
+          <span class="spec-card-title">AI Trafik & Hız Kamerası</span>
+          <span class="spec-badge">EDGE AI</span>
+        </div>
+        <p>Kırmızı ışık ihlali tespiti ve OBD-II / hız sensörü bağlantısı. İhlal anında kabin içi sesli uyarı ve veli bildirimi.</p>
+      </div>
+
+      <div class="spec-card" data-preset="side">
+        <div class="spec-card-head">
+          <span class="spec-card-title">Otomotiv Sınıfı Gövde</span>
+          <span class="spec-badge">IP54 / IK08</span>
+        </div>
+        <p>Darbeye, toza ve neme dayanıklı kompozit kasa. Kilitli SIM/SD servis kapağı ve yüksek sesli uyarı hoparlörü.</p>
+      </div>
+
+      <div class="spec-card" data-preset="rear">
+        <div class="spec-card-head">
+          <span class="spec-card-title">Endüstriyel Bağlantı & Montaj</span>
+          <span class="spec-badge">12V-24V DC</span>
+        </div>
+        <p>Harici GNSS/GPS ve 4G LTE SMA anten portları, alüminyum pasif soğutma ve titreşim sönümleyici direk braketi.</p>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-label">Konumlama</div>
+          <div class="metric-val">GNSS + Geofence</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Bağlantı</div>
+          <div class="metric-val">4G LTE / CAN</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Kapasite</div>
+          <div class="metric-val">Canlı Yolcu Sayım</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Güvenlik</div>
+          <div class="metric-val">Akıllı Okul Sınırı</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Alt Kamera Kontrol Çubuğu -->
+    <div class="dock-wrap">
+      <nav class="dock glass">
+        <button class="dock-btn active" data-preset="hero">Genel</button>
+        <button class="dock-btn" data-preset="front">Ön Panel</button>
+        <button class="dock-btn" data-preset="camera">AI Kamera</button>
+        <button class="dock-btn" data-preset="side">Yan Profil</button>
+        <button class="dock-btn" data-preset="rear">Arka & Montaj</button>
+        <div class="dock-sep"></div>
+        <button class="dock-btn active" id="btn-autorotate">360° Dönüş</button>
+      </nav>
+    </div>
+
+  </div>
+
+  <!-- Sunum Modundan Çıkış Butonu -->
+  <button class="btn glass exit-presentation" id="btn-exit-present">
+    Arayüzü Göster (H)
+  </button>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // AYARLAR — Modeliniz ters veya yan bakıyorsa aşağıdaki açıyı değiştirin
+    // Örnek: Math.PI (180°), Math.PI / 2 (90°), -Math.PI / 2 (-90°)
+    // =========================================================================
+    const MODEL_PATH = './model.glb';
+    const MODEL_INITIAL_ROTATION_Y = 0;
+
+    // Kamera Açıları (Model 2.4 birim yüksekliğe otomatik ölçeklenir)
+    const CAMERA_PRESETS = {
+      hero:   { pos: [2.5, 1.9, 3.5],   target: [0, 1.15, 0] },
+      front:  { pos: [0, 1.25, 3.6],    target: [0, 1.18, 0] },
+      camera: { pos: [0.85, 2.35, 1.9], target: [0, 1.95, 0] },
+      side:   { pos: [3.6, 1.35, 0.2],  target: [0, 1.15, 0] },
+      rear:   { pos: [-0.3, 1.45, -3.6],target: [0, 1.15, 0] }
+    };
+
+    // Sahne & Renderer Kurulumu
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(...CAMERA_PRESETS.hero.pos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Gerçekçi Stüdyo Yansımaları (Harici HDRI gerektirmez)
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    // Stüdyo Işıklandırma (Key + Cool Rim + Subtle Gold Fill)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9f0, 2.2);
+    keyLight.position.set(4, 7, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 20;
+    keyLight.shadow.camera.left = -3.5;
+    keyLight.shadow.camera.right = 3.5;
+    keyLight.shadow.camera.top = 3.5;
+    keyLight.shadow.camera.bottom = -3.5;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.radius = 4;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xa5c8ff, 1.5);
+    rimLight.position.set(-5, 4, -4);
+    scene.add(rimLight);
+
+    const goldFill = new THREE.PointLight(0xf2b705, 1.2, 10);
+    goldFill.position.set(2.5, 0.8, -2.5);
+    scene.add(goldFill);
+
+    // Minimalist Stüdyo Zemini (Gölge + İnce Podyum Halkası)
+    const floorGeo = new THREE.PlaneGeometry(24, 24);
+    const floorMat = new THREE.ShadowMaterial({ opacity: 0.42 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ringGeo = new THREE.RingGeometry(1.48, 1.505, 96);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide
+    });
+    const pedestalRing = new THREE.Mesh(ringGeo, ringMat);
+    pedestalRing.rotation.x = -Math.PI / 2;
+    pedestalRing.position.y = 0.002;
+    scene.add(pedestalRing);
+
+    // OrbitControls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 1.6;
+    controls.maxDistance = 8.5;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    controls.target.set(...CAMERA_PRESETS.hero.target);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.9;
+
+    // Model Grubu
+    const modelGroup = new THREE.Group();
+    scene.add(modelGroup);
+
+    // Kamera Yumuşak Geçiş Değişkenleri
+    let isTransitioning = false;
+    const targetCamPos = new THREE.Vector3(...CAMERA_PRESETS.hero.pos);
+    const targetLookAt = new THREE.Vector3(...CAMERA_PRESETS.hero.target);
+
+    controls.addEventListener('start', () => {
+      isTransitioning = false;
+    });
+
+    function moveCameraTo(presetName) {
+      const preset = CAMERA_PRESETS[presetName];
+      if (!preset) return;
+      targetCamPos.set(...preset.pos);
+      targetLookAt.set(...preset.target);
+      isTransitioning = true;
+
+      document.querySelectorAll('.dock-btn[data-preset]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.preset === presetName);
+      });
+      document.querySelectorAll('.spec-card[data-preset]').forEach(card => {
+        card.classList.toggle('active', card.dataset.preset === presetName);
+      });
+    }
+
+    // GLTF + Draco Yükleyici
+    const loaderEl = document.getElementById('loader');
+    const loaderBar = document.getElementById('loader-bar');
+    const loaderStatus = document.getElementById('loader-status');
+    const dropCard = document.getElementById('drop-card');
+
+    const gltfLoader = new GLTFLoader();
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function mountModel(gltf) {
+      while (modelGroup.children.length > 0) {
+        modelGroup.remove(modelGroup.children[0]);
+      }
+
+      const model = gltf.scene;
+      model.rotation.y = MODEL_INITIAL_ROTATION_Y;
+
+      // Boyutu ve merkezi otomatik normalize et (AI 3D modellerde ölçek sorununu çözer)
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 2.35 / maxDim;
+      model.scale.setScalar(scale);
+
+      model.updateMatrixWorld(true);
+      const scaledBox = new THREE.Box3().setFromObject(model);
+      const center = scaledBox.getCenter(new THREE.Vector3());
+
+      // X ve Z ekseninde ortala, alt tabanı sıfıra (podyuma) oturt
+      model.position.x -= center.x;
+      model.position.z -= center.z;
+      model.position.y -= scaledBox.min.y;
+
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (child.material) {
+            child.material.envMapIntensity = 1.15;
+          }
+        }
+      });
+
+      modelGroup.add(model);
+      loaderBar.style.width = '100%';
+      setTimeout(() => loaderEl.classList.add('hidden'), 300);
+    }
+
+    // Varsayılan model.glb yükleme
+    gltfLoader.load(
+      MODEL_PATH,
+      (gltf) => mountModel(gltf),
+      (xhr) => {
+        if (xhr.total > 0) {
+          const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+          loaderBar.style.width = pct + '%';
+          loaderStatus.textContent = `3D MODEL YÜKLENİYOR... %${pct}`;
+        }
+      },
+      () => {
+        loaderBar.style.width = '100%';
+        loaderStatus.textContent = 'MODEL BEKLENİYOR (model.glb)';
+        dropCard.classList.add('visible');
+      }
+    );
+
+    // Yerel Dosya / Sürükle-Bırak Desteği
+    function loadLocalFile(file) {
+      if (!file) return;
+      loaderEl.classList.remove('hidden');
+      dropCard.classList.remove('visible');
+      loaderStatus.textContent = `${file.name} İŞLENİYOR...`;
+      loaderBar.style.width = '50%';
+
+      const url = URL.createObjectURL(file);
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          mountModel(gltf);
+          URL.revokeObjectURL(url);
+        },
+        undefined,
+        () => {
+          loaderStatus.textContent = 'GEÇERSİZ .GLB / .GLTF DOSYASI';
+          dropCard.classList.add('visible');
+        }
+      );
+    }
+
+    document.getElementById('file-input').addEventListener('change', (e) => {
+      loadLocalFile(e.target.files[0]);
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      document.body.classList.add('dragging');
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget === null) document.body.classList.remove('dragging');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      document.body.classList.remove('dragging');
+      const file = e.dataTransfer.files[0];
+      if (file && /\.(glb|gltf)$/i.test(file.name)) {
+        loadLocalFile(file);
+      }
+    });
+
+    // Arayüz Kontrolleri
+    document.querySelectorAll('[data-preset]').forEach(el => {
+      el.addEventListener('click', () => moveCameraTo(el.dataset.preset));
+    });
+
+    const btnAutoRotate = document.getElementById('btn-autorotate');
+    btnAutoRotate.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnAutoRotate.classList.toggle('active', controls.autoRotate);
+    });
+
+    const specDrawer = document.getElementById('spec-drawer');
+    document.getElementById('btn-specs').addEventListener('click', () => {
+      specDrawer.classList.toggle('collapsed');
+    });
+
+    // Karanlık / Aydınlık Stüdyo Geçişi
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isLight = html.dataset.theme === 'light';
+      html.dataset.theme = isLight ? 'dark' : 'light';
+      ringMat.color.setHex(isLight ? 0xffffff : 0x111318);
+      ringMat.opacity = isLight ? 0.14 : 0.12;
+      floorMat.opacity = isLight ? 0.42 : 0.18;
+      ambientLight.intensity = isLight ? 0.35 : 0.75;
+    });
+
+    // Sunum Modu & Tam Ekran
+    const togglePresentation = () => document.body.classList.toggle('presentation-mode');
+    document.getElementById('btn-present').addEventListener('click', togglePresentation);
+    document.getElementById('btn-exit-present').addEventListener('click', togglePresentation);
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    // Klavye Kısayolları (Sunum sırasında çok rahat ettirir)
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      if (key === 'h') togglePresentation();
+      if (key === 'r') btnAutoRotate.click();
+      if (key === '1') moveCameraTo('hero');
+      if (key === '2') moveCameraTo('front');
+      if (key === '3') moveCameraTo('camera');
+      if (key === '4') moveCameraTo('side');
+      if (key === '5') moveCameraTo('rear');
+    });
+
+    // Pencere Boyutlandırma
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Render Döngüsü
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (isTransitioning) {
+        camera.position.lerp(targetCamPos, 0.065);
+        controls.target.lerp(targetLookAt, 0.065);
+        if (camera.position.distanceTo(targetCamPos) < 0.015) {
+          isTransitioning = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
